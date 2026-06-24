@@ -19,6 +19,7 @@ from __future__ import annotations
 import time
 from typing import Any
 
+from fastapi import HTTPException, status
 from loguru import logger
 
 from app.schemas import Sentiment, SentimentOut
@@ -76,14 +77,21 @@ def predict_sentiment(pipeline: Any, text: str, model_name: str) -> SentimentOut
     """
     start = time.perf_counter()
 
-    result = pipeline(text)
+    truncated = (text[:80] + "...") if len(text) > 80 else text
+    try:
+        result = pipeline(text)
+    except Exception:
+        logger.exception(f"Erreur pipeline — Input: {truncated}")
+        raise HTTPException(
+            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+            detail="Erreur d'inférence du modèle",
+        )
 
     result_dict = {item["label"]: item["score"] for item in result[0]}
 
     sentiment = map_stars_to_sentiment(result_dict)
 
     inference_time = (time.perf_counter() - start) * 1000
-    truncated = (text[:80] + "...") if len(text) > 80 else text
     logger.info(
         f"Input: {truncated} | Prediction: {sentiment} | Latency: {inference_time:.1f}ms"
     )
