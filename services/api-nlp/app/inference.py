@@ -19,6 +19,8 @@ from __future__ import annotations
 import time
 from typing import Any
 
+from loguru import logger
+
 from app.schemas import Sentiment, SentimentOut
 
 
@@ -38,11 +40,11 @@ def map_stars_to_sentiment(scores_dict: dict[str, float]) -> Sentiment:
     """
 
     # JUSTIFICATION DU MAPPING (Moyenne pondérée & Seuils Métier) :
-        # Plutôt qu'un simple argmax, on calcule la note moyenne attendue (somme de chaque étoile pondérée par sa probabilité) 
-        # pour refléter toute l'hésitation du modèle. 
-        # En hôtellerie, le risque majeur est de rater une insatisfaction : nous haussons donc le seuil 'négatif' jusqu'à < 3.5 
-        # afin de capturer et traiter tous les avis mitigés ou suspects. À l'inverse, la vraie satisfaction client s'exprimant 
-        # souvent de manière extrême (proche de 5), le seuil 'positif' est fixé à >= 4.2.
+    # Plutôt qu'un simple argmax, on calcule la note moyenne attendue (somme de chaque étoile pondérée par sa probabilité)
+    # pour refléter toute l'hésitation du modèle.
+    # En hôtellerie, le risque majeur est de rater une insatisfaction : nous haussons donc le seuil 'négatif' jusqu'à < 3.5
+    # afin de capturer et traiter tous les avis mitigés ou suspects. À l'inverse, la vraie satisfaction client s'exprimant
+    # souvent de manière extrême (proche de 5), le seuil 'positif' est fixé à >= 4.2.
 
     mean_score = (
         (1.0 * scores_dict.get("1 star", 0.0))
@@ -81,6 +83,10 @@ def predict_sentiment(pipeline: Any, text: str, model_name: str) -> SentimentOut
     sentiment = map_stars_to_sentiment(result_dict)
 
     inference_time = (time.perf_counter() - start) * 1000
+    truncated = (text[:80] + "...") if len(text) > 80 else text
+    logger.info(
+        f"Input: {truncated} | Prediction: {sentiment} | Latency: {inference_time:.1f}ms"
+    )
     return SentimentOut(
         sentiment=sentiment,
         latence_ms=inference_time,

@@ -25,7 +25,15 @@ from app.schemas import HealthOut, InfoOut, ReviewIn, SentimentOut
 # `backtrace` (frames externes des libs). On garde un format standard.
 # Pour debugger un cas complexe, repasse à diagnose=True ponctuellement.
 logger.remove()
-logger.add(sys.stderr, level="INFO", backtrace=False, diagnose=False)
+logger.add(
+    "logs/api.log",
+    level="INFO",
+    rotation="5 MB",
+    retention="7 days",
+    backtrace=False,
+    diagnose=False,
+    compression="zip",
+)
 
 
 # --- Filtre access log uvicorn : on n'affiche pas les pings healthcheck ---
