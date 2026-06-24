@@ -57,3 +57,44 @@ flowchart TB
     classDef svc fill:#1f6feb,stroke:#0b3a8c,color:#fff
     classDef vol fill:#2d333b,stroke:#555,color:#ddd
 ```
+
+## Justification du seuil de mapping
+
+Plutôt qu'un simple argmax, on calcule la note moyenne attendue (somme de chaque étoile pondérée par sa probabilité) pour refléter toute l'hésitation du modèle.
+
+En hôtellerie, le risque majeur est de rater une insatisfaction : nous haussons donc le seuil 'négatif' jusqu'à < 3.5 afin de capturer et traiter tous les avis mitigés ou suspects. À l'inverse, la vraie satisfaction client s'exprimant souvent de manière extrême (proche de 5), le seuil 'positif' est fixé à >= 4.2.
+
+```python
+mean_score = (
+    (1.0 * scores_dict.get("1 star", 0.0))
+    + (2.0 * scores_dict.get("2 stars", 0.0))
+    + (3.0 * scores_dict.get("3 stars", 0.0))
+    + (4.0 * scores_dict.get("4 stars", 0.0))
+    + (5.0 * scores_dict.get("5 stars", 0.0))
+)
+
+if mean_score < 3.5:
+    return "négatif"
+elif mean_score < 4.2:
+    return "neutre"
+else:
+    return "positif"
+```
+
+## Analyse de reviews mal classées
+
+| Avis | Attendu | Obtenu | Hypothèse |
+|------|---------|--------|-----------|
+| « On a passé un séjour qu'on n'oubliera pas. La climatisation en panne en plein août, sympa. » | négatif | positif | **Ironie** : le modèle prend le ton positif au premier degré (« n'oubliera pas », « sympa ») sans saisir le sarcasme. |
+| « Pas mauvais du tout, on s'attendait à pire vu les avis. Bonne surprise sur le rapport qualité-prix. » | positif | négatif | Notre **choix de mapping** (seuil négatif haut, < 3.5) génère des **faux négatifs** sur les avis mitigés mais globalement satisfaits. |
+| « Petit déjeuner buffet correct mais sans surprise. Chambre propre, literie ferme. Standard. » | neutre | négatif | Même cause : un avis clairement **standard** bascule en négatif à cause du seuil 3.5. |
+| « Pas mal du tout pour le prix. Petit-déjeuner basique mais correct. Bonne adresse pour un weekend court. » | positif | neutre | **Seuil positif haut** (>= 4.2) : un avis satisfait mais modéré reste sous la barre et tombe en neutre. |
+| « Hôtel propre, bien tenu, mais sans personnalité. Aucun défaut, aucune émotion non plus. » | neutre | négatif | **Seuil négatif haut** (< 3.5) : un avis sans relief a de fortes chances de basculer en négatif. |
+
+| Classe attendue | Échecs | Réussite |
+|------|------|------|
+| négatif | 1/11 (ironie) | 10/11 |
+| positif | 3/11 | 8/11 |
+| neutre | 8/8 | 0/8 |
+
+Conclusion : Il semble que c'est notre parti pris de mettre des seuils élevés qui donne les résultats. On attrape bien les négatifs, mais presque tous les neutres basculent en négatif, et quelques positifs limites passent en neutre. Le seul vrai raté du modèle lui-même, c'est l'avis ironique qu'il a pris au premier degré.
