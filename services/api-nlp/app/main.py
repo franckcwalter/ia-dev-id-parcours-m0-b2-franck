@@ -5,6 +5,7 @@ Endpoints :
 - GET  /info    : métadonnées modèle (classes natives, classes métier, max length)
 - POST /predict : inférence (STUB à compléter par l'apprenant)
 """
+
 from __future__ import annotations
 
 import logging
@@ -18,7 +19,6 @@ from loguru import logger
 
 from app import inference
 from app.schemas import HealthOut, InfoOut, ReviewIn, SentimentOut
-
 
 # --- Configuration Loguru (compact, lisible pour des apprenants) ---
 # Désactive `diagnose` (dump des variables locales dans la traceback) et
@@ -140,10 +140,4 @@ def predict(payload: ReviewIn) -> SentimentOut:
 
     # TODO Tâche 3 — Appeler inference.predict_sentiment() et logger la requête.
     # Pour l'instant, on signale que ce n'est pas implémenté.
-    raise HTTPException(
-        status_code=status.HTTP_501_NOT_IMPLEMENTED,
-        detail=(
-            "Endpoint /predict pas encore implémenté. Voir Tâche 3 du brief "
-            "et `app/inference.py`."
-        ),
-    )
+    return inference.predict_sentiment(state.get("pipeline"), payload.texte, MODEL_NAME)
