@@ -17,6 +17,7 @@ from __future__ import annotations
 
 import os
 
+import httpx
 import streamlit as st
 
 
@@ -42,21 +43,27 @@ texte = st.text_area(
 )
 
 if st.button("Analyser", type="primary", disabled=not texte.strip()):
-    # TODO Tâche 4 — Implémenter l'appel HTTP à POST {API_URL}/predict
-    #
-    # Indications :
-    # - Utilise httpx (déjà dans requirements.txt).
-    # - Timeout 10 s.
-    # - En cas d'erreur réseau ou HTTP >= 500 : affiche un message d'erreur
-    #   clair via st.error("...").
-    # - Affiche le sentiment dans un encadré coloré (st.success / st.warning /
-    #   st.error selon la classe).
-    # - Affiche les scores 5 étoiles bruts via st.bar_chart().
-    st.info("📡 Appel API à implémenter — Tâche 4 du brief M0-B2.")
-    st.code(
-        f'httpx.post("{API_URL}/predict", json={{"texte": "..."}}, timeout=10)',
-        language="python",
-    )
+    try:
+        with st.spinner("Analyse du sentiment en cours…"):
+            response = httpx.post(
+                f"{API_URL}/predict",
+                json={"texte": texte},
+                timeout=10,
+            )
+        response.raise_for_status()
+        data = response.json()
+    except httpx.TimeoutException:
+        st.error("Le service met trop de temps à répondre (>10 s). Relance l'analyse.")
+    except httpx.HTTPStatusError as exc:
+        st.error(f"Le service a renvoyé une erreur {exc.response.status_code} : {exc.response.text}")
+    except httpx.HTTPError as exc:
+        st.error(f"Impossible de contacter le service NLP : {exc}")
+    else:
+        sentiment = data["sentiment"]
+        encadre = {"négatif": st.error, "neutre": st.warning, "positif": st.success}
+        encadre[sentiment](f"Sentiment : **{sentiment}**")
+
+        st.bar_chart(data["scores_5_stars"])
 
 with st.sidebar:
     st.markdown(f"**API URL** : `{API_URL}`")
