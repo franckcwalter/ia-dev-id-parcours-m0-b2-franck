@@ -22,17 +22,10 @@ from typing import Any
 from app.schemas import Sentiment, SentimentOut
 
 
-def map_stars_to_sentiment(star_label: str) -> Sentiment:
-    """Mappe un label 5 étoiles ('1 star', ..., '5 stars') en 3 classes métier.
+def map_stars_to_sentiment(scores_dict: dict[str, float]) -> Sentiment:
+    """
+    Mappe un label (5 étoiles) vers un Sentiment (négatif, neutre, positif)
 
-    À compléter par l'apprenant. **Le choix du mapping est un arbitrage
-    métier**, pas une recette imposée : plusieurs découpages sont valides
-    (cf. mini-cours `02_HuggingFace_Transformers_essentiel.md`, section
-    "Justification du seuil de mapping").
-
-    Ton travail : proposer **ton** mapping et **le justifier** dans le
-    README perso async (coût d'un faux positif / faux négatif côté
-    métier Aubergine Hôtels).
 
     Args:
         star_label: label produit par le modèle (ex: '4 stars').
@@ -43,13 +36,28 @@ def map_stars_to_sentiment(star_label: str) -> Sentiment:
     Raises:
         ValueError: si `star_label` n'est pas dans le format attendu.
     """
-    match star_label:
-        case "1 star" | "2 stars" | "3 stars":
-            return "négatif"
-        case "4 stars":
-            return "neutre"
-        case "5 stars":
-            return "positif"
+
+    # JUSTIFICATION DU MAPPING (Moyenne pondérée & Seuils Métier) :
+        # Plutôt qu'un simple argmax, on calcule la note moyenne attendue (somme de chaque étoile pondérée par sa probabilité) 
+        # pour refléter toute l'hésitation du modèle. 
+        # En hôtellerie, le risque majeur est de rater une insatisfaction : nous haussons donc le seuil 'négatif' jusqu'à < 3.5 
+        # afin de capturer et traiter tous les avis mitigés ou suspects. À l'inverse, la vraie satisfaction client s'exprimant 
+        # souvent de manière extrême (proche de 5), le seuil 'positif' est fixé à >= 4.2.
+
+    mean_score = (
+        (1.0 * scores_dict.get("1 star", 0.0))
+        + (2.0 * scores_dict.get("2 stars", 0.0))
+        + (3.0 * scores_dict.get("3 stars", 0.0))
+        + (4.0 * scores_dict.get("4 stars", 0.0))
+        + (5.0 * scores_dict.get("5 stars", 0.0))
+    )
+
+    if mean_score < 3.5:
+        return "négatif"
+    elif mean_score < 4.2:
+        return "neutre"
+    else:
+        return "positif"
 
 
 def predict_sentiment(pipeline: Any, text: str, model_name: str) -> SentimentOut:
@@ -64,26 +72,13 @@ def predict_sentiment(pipeline: Any, text: str, model_name: str) -> SentimentOut
     Returns:
         SentimentOut avec sentiment 3 classes, scores 5★ bruts, et latence ms.
     """
-    # TODO Tâche 3 — compléter :
-    #
-    # 1. Mesurer le temps d'inférence (time.perf_counter() avant/après).
-    # 2. Appeler `pipeline(text, top_k=None)` pour récupérer toutes les
-    #    probabilités (5 entrées, une par étoile).
-    # 3. Construire `scores_5_stars: dict[str, float]` à partir du résultat.
-    # 4. Identifier le label argmax (la plus haute proba).
-    # 5. Appeler `map_stars_to_sentiment(label_argmax)` pour obtenir la
-    #    classe métier.
-    # 6. Renvoyer un `SentimentOut(...)`.
-
     start = time.perf_counter()
 
     result = pipeline(text)
 
     result_dict = {item["label"]: item["score"] for item in result[0]}
 
-    argmax = max(result_dict, key=result_dict.get)
-
-    sentiment = map_stars_to_sentiment(argmax)
+    sentiment = map_stars_to_sentiment(result_dict)
 
     inference_time = (time.perf_counter() - start) * 1000
     return SentimentOut(
