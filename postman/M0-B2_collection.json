@@ -1,16 +1,11 @@
 {
   "info": {
+    "_postman_id": "29d33297-3148-4f84-aa82-d31cbca42458",
     "name": "M0-B2 Aubergine Hôtels — sentiment FR",
     "description": "Collection Postman de départ pour le brief M0-B2. Les requêtes `/health` et `/info` sont préremplies. Les requêtes `/predict` sont à compléter selon les cas que tu veux tester (happy path, cas limites, cas piégeux).",
-    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
+    "_exporter_id": "32053579"
   },
-  "variable": [
-    {
-      "key": "base_url",
-      "value": "http://localhost:8000",
-      "type": "string"
-    }
-  ],
   "item": [
     {
       "name": "GET /health",
@@ -19,8 +14,12 @@
         "header": [],
         "url": {
           "raw": "{{base_url}}/health",
-          "host": ["{{base_url}}"],
-          "path": ["health"]
+          "host": [
+            "{{base_url}}"
+          ],
+          "path": [
+            "health"
+          ]
         },
         "description": "Statut du service. `model_loaded:true` quand le modèle CamemBERT est prêt."
       },
@@ -33,8 +32,12 @@
         "header": [],
         "url": {
           "raw": "{{base_url}}/info",
-          "host": ["{{base_url}}"],
-          "path": ["info"]
+          "host": [
+            "{{base_url}}"
+          ],
+          "path": [
+            "info"
+          ]
         },
         "description": "Métadonnées du service : nom du modèle, classes natives 5★, classes cibles 3 (négatif/neutre/positif), max length texte."
       },
@@ -56,10 +59,14 @@
         },
         "url": {
           "raw": "{{base_url}}/predict",
-          "host": ["{{base_url}}"],
-          "path": ["predict"]
+          "host": [
+            "{{base_url}}"
+          ],
+          "path": [
+            "predict"
+          ]
         },
-        "description": "Cas valide attendu : sentiment = 'positif'."
+        "description": "Cas valide attendu : sentiment = 'positif'. Vérifié par un script post-réponse."
       },
       "response": []
     },
@@ -75,14 +82,18 @@
         ],
         "body": {
           "mode": "raw",
-          "raw": "{\n  \"texte\": \"Accueil glacial à la réception, chambre froide et bruyante, nous ne reviendrons pas.\"\n}"
+          "raw": "{\n  \"texte\": \"Super nul.\"\n}"
         },
         "url": {
           "raw": "{{base_url}}/predict",
-          "host": ["{{base_url}}"],
-          "path": ["predict"]
+          "host": [
+            "{{base_url}}"
+          ],
+          "path": [
+            "predict"
+          ]
         },
-        "description": "Cas valide attendu : sentiment = 'négatif'."
+        "description": "Cas valide attendu : sentiment = 'négatif'. Vérifié par un script post-réponse."
       },
       "response": []
     },
@@ -102,12 +113,190 @@
         },
         "url": {
           "raw": "{{base_url}}/predict",
-          "host": ["{{base_url}}"],
-          "path": ["predict"]
+          "host": [
+            "{{base_url}}"
+          ],
+          "path": [
+            "predict"
+          ]
         },
         "description": "Validation Pydantic : texte vide doit renvoyer 422."
       },
       "response": []
+    },
+    {
+      "name": "POST /predict — review positive (bis)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "pm.test(\"Status 200\", () => {",
+              "     pm.response.to.have.status(200);                                                                                                                ",
+              "  });                                                          ",
+              "  pm.test(\"sentiment = positif\", () => {                                                                                                            ",
+              "    pm.expect(pm.response.json().sentiment).to.eql(\"positif\");                                                                                      ",
+              "  });"
+            ],
+            "type": "text/javascript",
+            "packages": {},
+            "requests": {}
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n    \"texte\": \"Vue magnifique, lit confortable, calme absolu. Exactement ce qu'on cherchait pour un weekend.\"\n}"
+        },
+        "url": {
+          "raw": "{{base_url}}/predict",
+          "host": [
+            "{{base_url}}"
+          ],
+          "path": [
+            "predict"
+          ]
+        },
+        "description": "Cas valide attendu : sentiment = 'positif'. Vérifié par un script post-réponse (onglet Tests)."
+      },
+      "response": []
+    },
+    {
+      "name": "POST /predict — review négative (bis)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "pm.test(\"Status 200\", () => pm.response.to.have.status(200));",
+              "pm.test(\"sentiment\", () => pm.expect(pm.response.json().sentiment).to.eql(\"négatif\"));"
+            ],
+            "type": "text/javascript",
+            "packages": {},
+            "requests": {}
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"texte\": \"Hôtel d'une médiocrité rare. Bruit de plomberie toute la nuit, et personne pour s'en occuper.\"\n}"
+        },
+        "url": {
+          "raw": "{{base_url}}/predict",
+          "host": [
+            "{{base_url}}"
+          ],
+          "path": [
+            "predict"
+          ]
+        },
+        "description": "Cas valide attendu : sentiment = 'négatif'. Vérifié par un script post-réponse (onglet Tests)."
+      },
+      "response": []
+    },
+    {
+      "name": "POST /predict — cas limite (ironie)",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"texte\": \"On a passé un séjour qu'on n'oubliera pas. La climatisation en panne en plein août, sympa.\"\n}"
+        },
+        "url": {
+          "raw": "{{base_url}}/predict",
+          "host": [
+            "{{base_url}}"
+          ],
+          "path": [
+            "predict"
+          ]
+        },
+        "description": "Cas piège : ironie. Attendu humain = 'négatif', mais le modèle prédit 'positif' (limite du modèle)."
+      },
+      "response": []
+    },
+    {
+      "name": "POST /predict — cas limite (neutre/positif)",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"texte\": \"Pas mal du tout pour le prix. Petit-déjeuner basique mais correct. Bonne adresse pour un weekend court.\"\n}"
+        },
+        "url": {
+          "raw": "{{base_url}}/predict",
+          "host": [
+            "{{base_url}}"
+          ],
+          "path": [
+            "predict"
+          ]
+        },
+        "description": "Cas limite : avis mitigé légèrement positif. Frontière neutre/positif."
+      },
+      "response": []
+    },
+    {
+      "name": "POST /predict — cas limite (négatif/neutre)",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"texte\": \"Hôtel propre, bien tenu, mais sans personnalité. Aucun défaut, aucune émotion non plus.\"\n}"
+        },
+        "url": {
+          "raw": "{{base_url}}/predict",
+          "host": [
+            "{{base_url}}"
+          ],
+          "path": [
+            "predict"
+          ]
+        },
+        "description": "Cas limite : avis à la frontière neutre/négatif."
+      },
+      "response": []
+    }
+  ],
+  "variable": [
+    {
+      "key": "base_url",
+      "value": "http://localhost:8000",
+      "type": "string"
     }
   ]
 }
