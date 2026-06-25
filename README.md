@@ -98,3 +98,11 @@ else:
 | neutre | 8/8 | 0/8 |
 
 Conclusion : Il semble que c'est notre parti pris de mettre des seuils élevés qui donne les résultats. On attrape bien les négatifs, mais presque tous les neutres basculent en négatif, et quelques positifs limites passent en neutre. Le seul vrai raté du modèle lui-même, c'est l'avis ironique qu'il a pris au premier degré.
+
+## Pourquoi un modèle NLP plutôt qu'un LLM ?
+
+- modèle adapté à la tâche : modèle spécialisé dans la tâche de classement, plutôt qu'utiliser un modèle généraliste, modèle plus déterministe et moins d'hallucinations 
+- latence : la réponse est quasi instantannée avec le NLP, une fois qu'il est chargé en mémoire
+- taille du modèle : le modèle est plus léger, donc rapide et consomme peu, peut tourner en local sur un CPU, et coût d'inférence très limité 
+- transparence : on connait le dataset sur lequel le modèle a été entraîné, puis on a la main sur le mapping vers la réponse finale, et donc on peut l'ajuster en fonction du besoin client, à partir des scores fournis par le modèle
+- confidentialité / RGPD : modèle local, donc les avis clients ne sont pas partagés avec des tiers 
